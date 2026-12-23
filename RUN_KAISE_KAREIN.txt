@@ -1,0 +1,11 @@
+Expense Tracker - Kaise chalayein (Windows)
+
+1. Zip ko extract karein, behtar hai C:\dev\ jaisi space-free jagah par.
+2. Is folder (jis mein pubspec.yaml hai) mein run_windows.bat par double-click karein.
+   Ya PowerShell mein:
+       flutter create .
+       flutter pub get
+       flutter run -d windows
+3. Chrome/Edge par nahi chalegi (sqflite web support nahi karti). Windows ya Android use karein.
+4. Windows build ke liye Visual Studio (Desktop development with C++) zaroori hai.
+   Check: flutter doctor

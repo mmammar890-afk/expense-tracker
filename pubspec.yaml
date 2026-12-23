@@ -1,0 +1,23 @@
+name: expense_tracker
+description: Expense tracker with monthly budgets and pie chart (Flutter version).
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  sqflite: ^2.3.3
+  path: ^1.9.0
+  crypto: ^3.0.3
+  sqflite_common_ffi: 2.4.0
+  path_provider: ^2.1.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

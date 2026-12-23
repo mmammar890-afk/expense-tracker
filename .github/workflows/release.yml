@@ -1,0 +1,74 @@
+name: Build and Release Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Add Windows support if missing
+        run: |
+          if (-not (Test-Path windows)) { flutter create --platforms=windows . }
+
+      - name: Get packages
+        run: flutter pub get
+
+      - name: Build Windows app
+        run: flutter build windows --release --build-name=1.0.${{ github.run_number }}
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Create setup exe
+        run: |
+          $name = (Select-String -Path pubspec.yaml -Pattern '^name:\s*(\S+)').Matches[0].Groups[1].Value
+          $release = "build\windows\x64\runner\Release"
+
+          # Visual C++ runtime, so the app also runs on a fresh PC
+          foreach ($dll in "msvcp140.dll","vcruntime140.dll","vcruntime140_1.dll") {
+            Copy-Item "C:\Windows\System32\$dll" $release
+          }
+
+          $iss = @"
+          [Setup]
+          AppName=Expense Tracker
+          AppVersion=1.0.${{ github.run_number }}
+          DefaultDirName={autopf}\ExpenseTracker
+          DefaultGroupName=Expense Tracker
+          PrivilegesRequired=lowest
+          ArchitecturesInstallIn64BitMode=x64compatible
+          OutputDir=dist
+          OutputBaseFilename=ExpenseTracker-Setup
+
+          [Files]
+          Source: "$release\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+          [Icons]
+          Name: "{group}\Expense Tracker"; Filename: "{app}\$name.exe"
+          Name: "{autodesktop}\Expense Tracker"; Filename: "{app}\$name.exe"
+          "@
+          Set-Content installer.iss $iss
+
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup*\ISCC.exe" | Select-Object -First 1
+          & $iscc.FullName installer.iss
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v1.0.${{ github.run_number }}" dist\ExpenseTracker-Setup.exe --title "Expense Tracker v1.0.${{ github.run_number }}" --generate-notes --target ${{ github.sha }}
